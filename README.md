@@ -2,6 +2,8 @@
 
 AI-first building operations for rental housing. Group deliverable for *Digital Product Design* (ESCP): a working web prototype built with agentic coding from four briefing documents.
 
+**Live demo:** https://fixa-psi.vercel.app/ (sign in with the demo accounts below, or run it locally).
+
 ## Deliverables
 
 | Artefact | File | Contents |
