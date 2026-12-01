@@ -9,7 +9,8 @@ import { EVACUATE_ADVICE } from "./safety";
 
 // The chatbot in Messages (architecture §5.6): quick fixes grounded in the building's guides,
 // "why is my room cold?" from the tenant's own sensor events, and status answers from ticket data.
-// Claude (effort medium) with three tools; without an API key, simple rules keep the demo running.
+// In the demo the rule-based answers below run. Claude (effort medium) with three tools is the
+// planned version and is only used if ANTHROPIC_API_KEY is set, which the demo never does.
 
 type Admin = ReturnType<typeof createAdminClient>;
 

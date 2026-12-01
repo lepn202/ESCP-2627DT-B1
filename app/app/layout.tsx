@@ -1,7 +1,7 @@
 import { requireTenant } from "@/lib/auth";
 import { BottomNav } from "./bottom-nav";
 
-// Tenant app: mobile-first, bottom navigation Home · Add · History · Profile · Messages (product.md §8).
+// Tenant app: mobile-first, bottom navigation Home · Add · History · Profile · Messages (product.md §15).
 export default async function TenantLayout({ children }: { children: React.ReactNode }) {
   await requireTenant();
   return (

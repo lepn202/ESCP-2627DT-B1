@@ -4,8 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // Notifications (architecture §5.2, §5.5, §5.7).
 // - In-app: a row in `notifications`, shown on the tenant's Home or the landlord's dashboard
 //   and delivered live over Realtime. (Web Push to the phone is not wired up yet.)
-// - Email: sent through Resend when RESEND_API_KEY is set. Every email is also logged in
-//   `notifications`, so the demo panel can show what went out without an email provider.
+// - Email: in the demo, every email is logged in `notifications` and shown in the demo panel's
+//   outbox; nothing is sent. Sending through Resend (RESEND_API_KEY) is a planned feature.
 
 type Admin = ReturnType<typeof createAdminClient>;
 

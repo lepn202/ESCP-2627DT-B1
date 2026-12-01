@@ -1,8 +1,8 @@
 import type { IssueType, NextStep, Trade, Urgency } from "@/lib/domain";
 import type { ChoiceFields, ClassifierInput, TextFields } from "./types";
 
-// Keyword fallback. Used only when no AI provider is configured (or as Claude's stand-in for
-// the free-text fields), so the demo still runs locally. Not part of the production routing.
+// The demo's classifier: keyword rules that fill every field of the ticket object, with no external
+// API. The planned AI providers (Jev, Claude) would replace this; see architecture §5.4.
 
 const PATTERNS: { type: IssueType; re: RegExp }[] = [
   { type: "water", re: /\b(leak\w*|drip\w*|water|pipe|flood\w*|hot water|tap|sink|toilet|shower|drain)\b/i },

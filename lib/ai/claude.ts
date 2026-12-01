@@ -6,7 +6,8 @@ import { ISSUE_TYPES, NEXT_STEPS, SCOPES, TRADES, URGENCIES } from "@/lib/domain
 import { logAiCall } from "./log";
 import type { ChoiceFields, ClassifierInput, TextFields } from "./types";
 
-// Claude writes the free-text fields and steps in when Jev is unsure (architecture §5.4).
+// PLANNED FEATURE, NOT PART OF THE DEMO. Claude writes the free-text fields and steps in when Jev is
+// unsure (architecture §5.4). Inactive unless ANTHROPIC_API_KEY is set, which the demo never does.
 
 const MODEL = "claude-opus-5-5";
 

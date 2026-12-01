@@ -1,0 +1,20 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Introduction" />
+
+# Fixa design system
+
+This Storybook is the working half of [`design.md`](../design.md). Every story renders a **real component
+from `components/`** with mock props, so what you see here is exactly what the app ships.
+
+- **Foundations:** colour tokens (from `app/globals.css`), type scale, radius and elevation.
+- **Brand:** the FIXA wordmark, mark and lockup.
+- **Core:** buttons, form fields, cards, inline feedback.
+- **Ticket:** urgency badge, stage chip, due-time tag, four-stage progress tracker, issue icons, the tenant ticket card.
+- **Messages:** the ticket thread (AI always labelled "Automated").
+- **Dashboard:** KPI tiles and page header.
+- **Tenant app:** the bottom navigation.
+
+All data is invented. Storybook needs no database, no network calls and no API keys.
+
+Run it with `npm run storybook` (http://localhost:6006).

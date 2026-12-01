@@ -1,9 +1,15 @@
-# Fixa design system (draft v0.1)
+# Design system: Fixa (v0.2)
 
-The draft design system for the web app MVP, based on [`product.md`](../product.md), [`evidence.md`](../evidence.md) and [`architecture.md`](../architecture.md).
+The design system for the web app MVP, based on [`product.md`](product.md), [`evidence.md`](evidence.md) and [`architecture.md`](architecture.md). It has three parts:
+
+1. **This document:** brand, principles, tokens and component rules.
+2. **Storybook** (`stories/`): every core component rendered from the real code in `components/`, with mock data. See [Storybook](#storybook) below.
+3. **Design canvas** (`design/canvas/`): the original artboards for foundations, components and key screens.
+
+The tokens here are the same values as the CSS variables in `app/globals.css`, which the app and Storybook both use.
 
 - **Live canvas:** https://claude.ai/artifact/G4s13ZDLqh3WqTkvPCKtMx (private until shared from its Share menu)
-- **Source files:** [`canvas/`](canvas/). These are the canvas's artboards (`*.dc.html`) and layout (`canvas.json`). They need the canvas editor's runtime (`support.js`) and won't render if opened on their own. Use them as a reference, or open the canvas link.
+- **Source files:** [`design/canvas/`](design/canvas/). These are the canvas's artboards (`*.dc.html`) and layout (`canvas.json`). They need the canvas editor's runtime (`support.js`) and won't render if opened on their own. Use them as a reference, or open the canvas link.
 
 | Artboard | Contents |
 |---|---|
@@ -22,9 +28,9 @@ The draft design system for the web app MVP, based on [`product.md`](../product.
 
 | File | Use |
 |---|---|
-| [`brand/fixa-wordmark.svg`](brand/fixa-wordmark.svg) | Wordmark on light backgrounds |
-| [`brand/fixa-wordmark-white.svg`](brand/fixa-wordmark-white.svg) | Wordmark on primary or dark backgrounds |
-| [`brand/fixa-mark.svg`](brand/fixa-mark.svg) | App icon, favicon, avatar (also `app/icon.svg`) |
+| [`design/brand/fixa-wordmark.svg`](design/brand/fixa-wordmark.svg) | Wordmark on light backgrounds |
+| [`design/brand/fixa-wordmark-white.svg`](design/brand/fixa-wordmark-white.svg) | Wordmark on primary or dark backgrounds |
+| [`design/brand/fixa-mark.svg`](design/brand/fixa-mark.svg) | App icon, favicon, avatar (also `app/icon.svg`) |
 | `components/logo.tsx` | `FixaWordmark`, `FixaMark`, `FixaLockup` React components |
 
 **Rules**
@@ -39,7 +45,7 @@ The draft design system for the web app MVP, based on [`product.md`](../product.
 | 01 | **Acknowledge instantly.** Every submission gets "Received, we're on it" | Evidence Issue 3 |
 | 02 | **Always show the stage.** The four-stage tracker appears wherever a ticket does | Issues 3, 4 |
 | 03 | **Ask, so they don't have to complain.** The system asks first, one tap to confirm, no forms | Issue 6 |
-| 04 | **Problem-first for landlords.** Issue, urgency and due time lead; names live in the ticket detail | Product §9 |
+| 04 | **Problem-first for landlords.** Issue, urgency and due time lead; names live in the ticket detail | Product §16 |
 | 05 | **Urgency is never colour alone.** Label + icon shape + hue of distinct lightness | Issue 12 |
 | 06 | **One problem, one ticket.** Building-wide issues get their own status bar | Issue 5 |
 
@@ -130,6 +136,33 @@ Lucide (ships with shadcn/ui), 1.75 px stroke, 20 px in UI, 24 px in the tenant 
 | Problem list row | Building view | Urgency → issue + flat → stage → appointment → due |
 | Bottom navigation | Tenant app | Home · Add · History · Profile · Messages |
 | Master message bar | Building view (bottom) | Broadcast to every tenant in the building |
+
+## Storybook
+
+Storybook is the design system's component library: each story renders a real component from `components/` (or `app/`) with invented mock data. It needs no database, no network calls and no API keys.
+
+```bash
+npm install
+npm run storybook          # http://localhost:6006
+npm run build-storybook    # static build in storybook-static/
+```
+
+Built with Storybook 10 (`@storybook/nextjs-vite`) and Tailwind via `@tailwindcss/vite`. Config is in `.storybook/` and loads `app/globals.css`, so tokens can't drift between the app and Storybook.
+
+| Storybook section | Stories | Component source |
+|---|---|---|
+| Introduction | What's in the library and how to run it | `stories/Introduction.mdx` |
+| Foundations / Tokens | Colour (base, urgency, stage), Typography, Radius & elevation | `app/globals.css` |
+| Brand / Logo | Wordmark, Mark, Lockup | `components/logo.tsx` |
+| Core / Button | Primary, Secondary, Ghost, Destructive, Disabled, With icon, All variants | `components/ui.tsx` |
+| Core / Form & feedback | Fields (Input, Select, Textarea, Field, SectionLabel), Error message, Status notice, Card | `components/ui.tsx` |
+| Ticket / Status components | Urgency badge, Stage chip, Due-time tag, Progress tracker, Issue icons | `components/ticket-ui.tsx` |
+| Ticket / Tenant ticket card | Booked, Just received, In progress, Resolved | `components/tenant-ticket-card.tsx` |
+| Messages / Ticket thread | Tenant view, Landlord view, Empty | `components/message-thread.tsx` |
+| Dashboard / KPI & header | KPI bar (incl. overdue alert tile), Page header | `components/dashboard-ui.tsx` |
+| Tenant app / Bottom navigation | Home active, Messages active | `app/app/bottom-nav.tsx` |
+
+Components that call server actions (sensor confirmation card, notice card, forms that submit) aren't in Storybook, because they need the database. You can see them in the running app (README, demo walk-through).
 
 ## Open points
 

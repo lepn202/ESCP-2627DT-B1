@@ -13,7 +13,7 @@ export type ClassifierInput = {
   openTickets: { id: string; label: string }[];
 };
 
-/** The classifier output (product.md §11). */
+/** The classifier output (product.md §9). */
 export type Classification = {
   issue_type: IssueType;
   scope: Scope;

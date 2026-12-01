@@ -1,4 +1,4 @@
-// FIXA logo (design/design-system.md, "Brand"). The A is a roof; the signal dot
+// FIXA logo (design.md, "Brand"). The A is a roof; the signal dot
 // takes the crossbar's place: the building noticing a problem first.
 
 const WORDMARK_PATH = "M10 90V10h40M10 48h32M76 10v80M100 10l48 80M148 10l-48 80M168 90l32-80 32 80";

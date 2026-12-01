@@ -1,6 +1,21 @@
-# Product
+# Product requirements (PRD): Fixa
 
-What we are building and for whom. The research behind it is in [`evidence.md`](evidence.md), and how it is built is in [`architecture.md`](architecture.md).
+What we are building and for whom. The research behind it is in [`evidence.md`](evidence.md), the design system in [`design.md`](design.md), and how it is built in [`architecture.md`](architecture.md).
+
+This PRD follows Jesse James Garrett's *Elements of User Experience*, from the most abstract plane to the most concrete:
+
+| Part | Plane | Question it answers | Sections |
+|---|---|---|---|
+| **1** | [Strategy](#part-1-strategy) | Why are we building this, for whom, and how do we know it works? | §1–§7 |
+| **2** | [Scope](#part-2-scope) | Which features and content are in the MVP, and which are not? | §8–§10 |
+| **3** | [Structure](#part-3-structure) | How do users move through the system, and how is information organised? | §11–§14 |
+| **4** | [Skeleton](#part-4-skeleton) | What is on each screen, and where? | §15–§17 |
+
+The fifth plane, **Surface** (colour, type, brand), lives in [`design.md`](design.md) and its Storybook.
+
+# Part 1: Strategy
+
+User needs (from [`evidence.md`](evidence.md)) and business objectives.
 
 ## 1. One-liner
 
@@ -78,49 +93,33 @@ The landlord sees everything on **one dashboard** and is only pulled in when the
 - **Cheap IoT sensors**, and in some buildings existing Siemens-style data points on heating and water that can be used directly.
 - **A possible regulatory push in Germany** towards smart buildings over the next few years. *(Raised in discussion; needs verification.)*
 
-## 5. Core workflow
+## 5. Success metrics
 
-```
-Issue
- ├── System report (IoT) ──► Tenant confirms (yes / no / add photo) ──┐
- └── Tenant report ──► Add photo / video / voice / text ──────────────┤
-                                                                      ▼
-                                                               AI classifier
-                                                        (issue, urgency, next step)
-                                                      ┌─────────┴──────────┐
-                                             Chatbot quick fix        Scheduling
-                                             (back to tenant)      (inform roommates)
-                                                                          │
-                                                                 Contact maintenance
-                                                                          │
-                                                                          ▼
-                                                          Landlord dashboard
-                                            (classifier and scheduling also feed in)
-```
+| For | Metric |
+|---|---|
+| **Tenant** (main KPI) | Time from the issue occurring to the issue being fixed. Shrink it as far as possible |
+| **Landlord** | Time and money saved on managing repairs. Longer tenant retention (good tenants staying past their lease). Costs and retention are not measured in the MVP |
 
-### Step by step
+Both appear in the dashboard KPI bar.
 
-| Step | Who | What happens | Output |
-|---|---|---|---|
-| 1a. System report | Sensor | Anomaly detected in heating, water supply or similar | Draft alert |
-| 1b. Tenant confirms | Tenant | Push notification: "Are you experiencing this?" **Yes / No / Add photo**. "No" cancels the request, "Yes" moves it forward. Emergency alerts (e.g. a leak) also go to the landlord right away | Confirmed alert or cancelled request |
-| 2a. Tenant report | Tenant | Opens the app and records a voice memo, photo, video or text | Raw report |
-| 3. AI classifier | AI | Assigns issue type, urgency and next step. Scraped paint is low priority; leaking water on the fifth floor is high | Ticket |
-| 4a. Quick fix | AI chatbot | For a minor issue, sends a step-by-step guide for fixing it | Ticket resolved or escalated |
-| 4b. Scheduling | AI | If a technician is needed, the tenant enters their availability in the app. The AI matches it against the technician pool and books a slot. Affected roommates and neighbours are informed. **Emergencies:** the landlord books a technician directly, without waiting for the tenant | Booked slot |
-| 5. Contact maintenance | AI | Sends the ticket with media, location and slot to the technician by email or message | Technician dispatched |
-| 6. Dashboard | Landlord | Monitors everything live: buildings, problems, status, KPIs | Overview |
-| 7. Resolution | Technician | The technician closes the ticket. It moves to the tenant's history and stays on the landlord's dashboard until the landlord dismisses it. Dismissed tickets are kept in an archive for reference | Closed ticket |
+## 6. Open questions and risks
 
-### Examples
+- Who pays for sensors upfront?
+- Data privacy for in-flat sensors and account tracking (GDPR/DSGVO, tenant consent).
+- False positives from sensors spamming tenants with confirmation requests.
+- German smart-building regulation: a real tailwind or not? Needs verification.
+- What do institutional players and student housing operators already run internally?
+- Technician adoption: will local tradespeople (Handwerker) set their availability in a platform pool?
 
-- **System path:** a sensor sees Flat 4B at 15 °C for 6 hours with the radiator on. The AI flags a likely faulty valve. The tenant gets a push notification: "Is your room cold? Confirm or add a photo." The tenant confirms. The AI creates the ticket, books a heating technician and tells the tenant the slot. The landlord sees it on the dashboard with its priority and status. If six flats on floor 2 show the same pattern, they become **one boiler ticket, not six**.
-- **System path, neighbours:** a pipe breaks on the second floor and that tenant reports it. The tenant on the first floor is notified automatically, before water comes down the wall.
-- **Tenant path, high priority:** a tenant films a dripping pipe under the sink and sends a voice memo. The AI classifies it as a high-priority water leak. The tenant enters when they're home, the AI books a plumber from the pool, and the landlord is informed.
-- **Tenant path, low priority:** a tenant sends a photo of scraped paint. The AI classifies it as cosmetic and low priority. It replies through the chatbot with a quick fix, or logs it for the next planned visit. Nothing reaches the landlord's urgent queue.
-- **Tenant says no to a sensor alert:** the request is cancelled, and nothing reaches the landlord.
+## 7. Vision beyond the MVP
 
-## 6. Scope
+Buildings learn from each other. Patterns from one property predict failures in another and prevent costs before they arise. The platform starts as the **single inbox for building problems** and becomes the **operating system for the building**.
+
+# Part 2: Scope
+
+Functional requirements and content requirements for the MVP.
+
+## 8. Scope
 
 ### In scope (MVP)
 
@@ -166,7 +165,97 @@ Issue
 >
 > **Language:** the whole MVP is in English (app, dashboard, chatbot, voice memos, emails).
 
-## 7. Onboarding
+### Prototype vs. planned
+
+The prototype is a working piece of web software, but it uses **no external APIs and no real data**: every building, tenant, technician and ticket is invented seed data (`supabase/seed.sql`), and sensors are simulated.
+
+| Capability | In the prototype (demo) | Planned for after the MVP |
+|---|---|---|
+| AI classifier (§9) | **Built-in rules:** safety floor plus keyword rules (`lib/ai/rules.ts`) fill every field of the ticket object. Tickets show "by rules" | **TypeSafe Jev** for the fixed-choice fields and the **Claude API** (Anthropic) for summaries, quick-fix text and fallback classification. Needs `TYPESAFE_API_KEY` and `ANTHROPIC_API_KEY` |
+| Chatbot (§15, Messages) | Rule-based answers: quick fixes from the building's guides, status answers, "it worked / didn't work" | Claude with tools (`get_my_tickets`, `escalate_to_technician`, `mark_fixed`) |
+| Email to technicians and tenants | Logged and shown in the demo panel's **Outbox** | Sent through an email provider (Resend) |
+| Sensors | Simulated from the demo panel (`/demo`) | Real hardware and building data |
+| Push to the phone | In-app notices only | Web Push |
+
+The integration code for the planned AI providers is already sketched in `lib/ai/` (`jev.ts`, `claude.ts`), but it is **not part of the demo** and stays switched off.
+
+## 9. AI classifier spec (MVP)
+
+> **In the prototype** the classifier is rule-based (safety floor + keyword rules) and fills every field below. The AI providers (TypeSafe Jev, Claude) are a planned feature, see §8, *Prototype vs. planned*.
+
+**Input:** tenant media (transcribed voice, described image or video, text) or a sensor event (flat, metric, duration, state).
+
+**Output:** one ticket object.
+
+```
+issue_type:      water | heating | mould | electricity | defect | other
+location:        building, apartment, room (if given)
+scope:           apartment | building
+urgency:         emergency | high | medium | low
+next_step:       quick_fix | schedule_technician | inform_landlord | dismiss
+trade:           plumber | heating | electrician | handyman | none
+quick_fix_text:  only if next_step = quick_fix
+related_tickets: open tickets in the same building with a matching pattern
+summary:         one sentence for the dashboard
+```
+
+`scope: building` is what turns a ticket into a building-wide status bar on every tenant's Home screen.
+
+## 10. Scheduling and technician pool
+
+- The tenant enters their availability in the app once the classifier decides a technician is needed.
+- The platform holds a **shared technician pool**. Landlords can also **add their own (custom) technicians**, who are only used for that landlord's buildings. Technicians set their own availability directly, through the private link in their emails.
+- The AI matches the tenant's availability against the landlord's own technicians first, then the shared pool, and **books the earliest fit**. It then sends the technician the ticket by email, with media, location and slot.
+- **Emergencies** skip the tenant step: the landlord books a technician directly (see §16, Modes).
+- **The landlord is not in the loop by default.** This was debated. One view: landlords always call the technician today and should keep control. The other: the tenant knows when they're home, so the AI should match directly. **Decision:** automatic by default, with manual mode available.
+
+# Part 3: Structure
+
+Interaction design (how the flows work) and information architecture (how content and data are organised).
+
+## 11. Core workflow
+
+```
+Issue
+ ├── System report (IoT) ──► Tenant confirms (yes / no / add photo) ──┐
+ └── Tenant report ──► Add photo / video / voice / text ──────────────┤
+                                                                      ▼
+                                                               AI classifier
+                                                        (issue, urgency, next step)
+                                                      ┌─────────┴──────────┐
+                                             Chatbot quick fix        Scheduling
+                                             (back to tenant)      (inform roommates)
+                                                                          │
+                                                                 Contact maintenance
+                                                                          │
+                                                                          ▼
+                                                          Landlord dashboard
+                                            (classifier and scheduling also feed in)
+```
+
+### Step by step
+
+| Step | Who | What happens | Output |
+|---|---|---|---|
+| 1a. System report | Sensor | Anomaly detected in heating, water supply or similar | Draft alert |
+| 1b. Tenant confirms | Tenant | Push notification: "Are you experiencing this?" **Yes / No / Add photo**. "No" cancels the request, "Yes" moves it forward. Emergency alerts (e.g. a leak) also go to the landlord right away | Confirmed alert or cancelled request |
+| 2a. Tenant report | Tenant | Opens the app and records a voice memo, photo, video or text | Raw report |
+| 3. AI classifier | AI | Assigns issue type, urgency and next step. Scraped paint is low priority; leaking water on the fifth floor is high | Ticket |
+| 4a. Quick fix | AI chatbot | For a minor issue, sends a step-by-step guide for fixing it | Ticket resolved or escalated |
+| 4b. Scheduling | AI | If a technician is needed, the tenant enters their availability in the app. The AI matches it against the technician pool and books a slot. Affected roommates and neighbours are informed. **Emergencies:** the landlord books a technician directly, without waiting for the tenant | Booked slot |
+| 5. Contact maintenance | AI | Sends the ticket with media, location and slot to the technician by email or message | Technician dispatched |
+| 6. Dashboard | Landlord | Monitors everything live: buildings, problems, status, KPIs | Overview |
+| 7. Resolution | Technician | The technician closes the ticket. It moves to the tenant's history and stays on the landlord's dashboard until the landlord dismisses it. Dismissed tickets are kept in an archive for reference | Closed ticket |
+
+### Examples
+
+- **System path:** a sensor sees Flat 4B at 15 °C for 6 hours with the radiator on. The AI flags a likely faulty valve. The tenant gets a push notification: "Is your room cold? Confirm or add a photo." The tenant confirms. The AI creates the ticket, books a heating technician and tells the tenant the slot. The landlord sees it on the dashboard with its priority and status. If six flats on floor 2 show the same pattern, they become **one boiler ticket, not six**.
+- **System path, neighbours:** a pipe breaks on the second floor and that tenant reports it. The tenant on the first floor is notified automatically, before water comes down the wall.
+- **Tenant path, high priority:** a tenant films a dripping pipe under the sink and sends a voice memo. The AI classifies it as a high-priority water leak. The tenant enters when they're home, the AI books a plumber from the pool, and the landlord is informed.
+- **Tenant path, low priority:** a tenant sends a photo of scraped paint. The AI classifies it as cosmetic and low priority. It replies through the chatbot with a quick fix, or logs it for the next planned visit. Nothing reaches the landlord's urgent queue.
+- **Tenant says no to a sensor alert:** the request is cancelled, and nothing reaches the landlord.
+
+## 12. Onboarding
 
 1. The landlord buys the licence and creates the main account.
 2. The landlord registers their properties. The **portfolio** is the top-level object.
@@ -174,7 +263,104 @@ Issue
 4. The tenant opens the link and creates a normal account: email, phone number and password.
 5. The account ties the tenant to a **specific apartment in a specific building**. Reports and sensor alerts are then located automatically, and building-wide notifications reach the right people.
 
-## 8. Tenant app
+## 13. Information architecture
+
+Two faces in one web app, plus two no-login pages. After sign-in, the account's role sends the user to their face.
+
+```
+Fixa
+├── Public
+│   ├── /login, /signup              landlord sign-up and sign-in
+│   ├── /join/[code]                 tenant sign-up from the invite link (§12)
+│   └── /t/[token]                   technician link page: jobs, availability, status (no login)
+├── Tenant app  /app                 mobile-first, bottom navigation (§15)
+│   ├── Home                         broadcast · building status bars · sensor prompts · my tickets
+│   ├── Add ticket  /app/new         photo · video · voice memo · text
+│   ├── History                      past tickets, sensor alerts
+│   ├── Profile                      details, linked flat
+│   ├── Messages                     ticket threads · broadcasts · Ask Fixa chatbot
+│   └── Ticket  /app/tickets/[id]    tracker, availability picker, appointment, thread
+├── Landlord dashboard  /dashboard   problem-first (§16)
+│   ├── Portfolio                    buildings, problem bar, broadcast
+│   │   └── Building                 KPI bar · pipeline · problem list · tenants · message bar
+│   │       └── Ticket detail        media · classification · reporter · booking · timeline · thread
+│   ├── Archive                      dismissed tickets
+│   ├── Technicians                  own technicians + shared pool
+│   └── Settings                     mode, due times, problem bar, quick-fix guides
+└── Demo panel  /demo                fire simulated sensor events, outbox (demo only)
+```
+
+**Organising principles**
+- **Problem-first for landlords:** the hierarchy is portfolio → building → problem. Tenants are an attribute of a ticket, not a top-level object.
+- **Ticket-centred for tenants:** every conversation hangs off a ticket. There are no free-floating direct messages.
+- **One problem, one ticket:** related reports join an existing ticket, and building-wide tickets are shown once to every tenant in the building.
+- **Same vocabulary everywhere:** the four tracker stages (logged → booked → in progress → resolved) and four urgency levels (emergency → low) appear with identical labels in the app, the dashboard and emails.
+
+## 14. Data model (MVP)
+
+| Entity | Fields |
+|---|---|
+| Landlord | id, account, licence |
+| Building | id, landlord, address, units, invite code |
+| Unit | id, building, floor, number |
+| Tenant | id, unit, email, phone |
+| Technician | id, trade, availability slots, contact |
+| SensorEvent | id, unit, metric, value, duration, timestamp (simulated) |
+| Report | id, unit, source (`tenant` / `sensor`), media, transcript, timestamp |
+| Ticket | id, report ids, classifier output, status (`logged` / `confirmed` / `quick_fix` / `booked` / `in_progress` / `resolved` / `dismissed`), technician, slot, progress |
+| Message | id, ticket or building, from (`ai` / `tenant` / `landlord` / `technician`), text, timestamp |
+| Broadcast | id, building, landlord, text, timestamp |
+
+# Part 4: Skeleton
+
+Interface, navigation and information design: what each screen contains and in what order. Visual design for these screens is in [`design.md`](design.md) (canvas artboards and Storybook).
+
+### Screen layouts (wireframe level)
+
+Order of elements on the two most-used screens, top to bottom. Each screen is specified in §15 and §16.
+
+```
+Tenant app · Home (phone, 390 px)
++---------------------------------+
+| FIXA                   Flat 4B  |  header
++---------------------------------+
+| [megaphone] Landlord broadcast  |  pinned, primary-soft banner
++---------------------------------+
+| Building-wide issue             |  status bar, "No need to report it"
+| [##][##][  ][  ]  Booked        |
++---------------------------------+
+| Is your room cold?              |  sensor confirmation card
+| [ Yes ]  [ No ]  [ Add photo ]  |
++---------------------------------+
+| MY TICKETS                      |
+| +-----------------------------+ |
+| | (icon) Water - Kitchen  3h >| |  ticket card
+| | [##][##][  ][  ]            | |  four-stage tracker
+| +-----------------------------+ |
++---------------------------------+
+| Home  (+)  History  Profile  Msg|  bottom navigation
++---------------------------------+
+```
+
+```
+Landlord dashboard · Building view (desktop)
++-------------+--------------------------------------------------------+
+| FIXA        | Portfolio / Alexanderplatz 1                           |
+|             | +------------+ +--------+ +----------+ +-----------+   |
+| Portfolio   | | ISSUE->FIX | | OPEN   | | RESOLVED | | OVERDUE   |   |  KPI bar
+| Archive     | | 2.4 d      | | 12     | | 48       | | 2 (red)   |   |
+| Technicians | +------------+ +--------+ +----------+ +-----------+   |
+| Settings    | Pipeline:  Logged 4 | Booked 5 | In progress 3 | Done  |
+| Demo panel  | PROBLEMS (urgency, then due time)                      |
+|             | [!] Emergency  Water - 2B     Booked     OVERDUE 3 h   |
+|             | [>>] High      Heating - 4B   Logged     Due in 4 h    |
+|             | [-] Low        Defect - 1A    Resolved   [Dismiss]     |
+|             | Tenants (secondary)                                    |
+|             | [ Message everyone in this building ...      ] [Send]  |  master message bar
++-------------+--------------------------------------------------------+
+```
+
+## 15. Tenant app
 
 Mobile-first (phone format). Simple, not complicated.
 
@@ -220,7 +406,7 @@ Mobile-first (phone format). Simple, not complicated.
 - **Ticket messages only:** each ticket has one thread where the tenant, the landlord and technician updates (confirmation, running late, done) meet. There are no direct messages outside a ticket; those happen outside the app.
 - The chatbot for minor problems: "Why is my room cold?", quick-fix guides, status questions.
 
-## 9. Landlord dashboard
+## 16. Landlord dashboard
 
 **Problem-first, not tenant-first.** The landlord opens the dashboard to see what needs fixing and what stage it's at, not who submitted it. Names and phone numbers are secondary and live in the ticket detail.
 
@@ -258,59 +444,7 @@ Mobile-first (phone format). Simple, not complicated.
 
 **Emergencies (both modes):** the landlord is alerted immediately and can book a technician straight from the ticket, without waiting for the tenant to confirm or enter availability. The tenants are told the booked time.
 
-## 10. Scheduling and technician pool
-
-- The tenant enters their availability in the app once the classifier decides a technician is needed.
-- The platform holds a **shared technician pool**. Landlords can also **add their own (custom) technicians**, who are only used for that landlord's buildings. Technicians set their own availability directly, through the private link in their emails.
-- The AI matches the tenant's availability against the landlord's own technicians first, then the shared pool, and **books the earliest fit**. It then sends the technician the ticket by email, with media, location and slot.
-- **Emergencies** skip the tenant step: the landlord books a technician directly (see §9, Modes).
-- **The landlord is not in the loop by default.** This was debated. One view: landlords always call the technician today and should keep control. The other: the tenant knows when they're home, so the AI should match directly. **Decision:** automatic by default, with manual mode available.
-
-## 11. AI classifier spec (MVP)
-
-**Input:** tenant media (transcribed voice, described image or video, text) or a sensor event (flat, metric, duration, state).
-
-**Output:** one ticket object.
-
-```
-issue_type:      water | heating | mould | electricity | defect | other
-location:        building, apartment, room (if given)
-scope:           apartment | building
-urgency:         emergency | high | medium | low
-next_step:       quick_fix | schedule_technician | inform_landlord | dismiss
-trade:           plumber | heating | electrician | handyman | none
-quick_fix_text:  only if next_step = quick_fix
-related_tickets: open tickets in the same building with a matching pattern
-summary:         one sentence for the dashboard
-```
-
-`scope: building` is what turns a ticket into a building-wide status bar on every tenant's Home screen.
-
-## 12. Data model (MVP)
-
-| Entity | Fields |
-|---|---|
-| Landlord | id, account, licence |
-| Building | id, landlord, address, units, invite code |
-| Unit | id, building, floor, number |
-| Tenant | id, unit, email, phone |
-| Technician | id, trade, availability slots, contact |
-| SensorEvent | id, unit, metric, value, duration, timestamp (simulated) |
-| Report | id, unit, source (`tenant` / `sensor`), media, transcript, timestamp |
-| Ticket | id, report ids, classifier output, status (`logged` / `confirmed` / `quick_fix` / `booked` / `in_progress` / `resolved` / `dismissed`), technician, slot, progress |
-| Message | id, ticket or building, from (`ai` / `tenant` / `landlord` / `technician`), text, timestamp |
-| Broadcast | id, building, landlord, text, timestamp |
-
-## 13. Success metrics
-
-| For | Metric |
-|---|---|
-| **Tenant** (main KPI) | Time from the issue occurring to the issue being fixed. Shrink it as far as possible |
-| **Landlord** | Time and money saved on managing repairs. Longer tenant retention (good tenants staying past their lease). Costs and retention are not measured in the MVP |
-
-Both appear in the dashboard KPI bar.
-
-## 14. Demo script
+## 17. Demo script
 
 1. The landlord logs in, sees the portfolio list and opens "Alexanderplatz 1".
 2. Switch to the tenant app. Home shows a pinned landlord broadcast and an empty ticket list.
@@ -323,16 +457,3 @@ Both appear in the dashboard KPI bar.
 9. The dashboard shows the second ticket, heating, with a booked slot.
 10. Fire the same event for 4A, 4C and 4D. The dashboard merges them into one building-wide boiler ticket, and every tenant's Home screen now shows the building status bar.
 11. The landlord uses the master message bar: *"Heating technician coming Thursday."* It appears pinned in the tenant app.
-
-## 15. Open questions and risks
-
-- Who pays for sensors upfront?
-- Data privacy for in-flat sensors and account tracking (GDPR/DSGVO, tenant consent).
-- False positives from sensors spamming tenants with confirmation requests.
-- German smart-building regulation: a real tailwind or not? Needs verification.
-- What do institutional players and student housing operators already run internally?
-- Technician adoption: will local tradespeople (Handwerker) set their availability in a platform pool?
-
-## 16. Vision beyond the MVP
-
-Buildings learn from each other. Patterns from one property predict failures in another and prevent costs before they arise. The platform starts as the **single inbox for building problems** and becomes the **operating system for the building**.
