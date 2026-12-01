@@ -102,7 +102,7 @@ export default async function DemoPage() {
         <Card className="flex flex-col gap-3 self-start p-5">
           <SectionLabel>Outbox</SectionLabel>
           <p className="text-sm text-muted-foreground">
-            In-app notices and emails, newest first. {process.env.RESEND_API_KEY ? "Emails go out through Resend." : "No email provider set (RESEND_API_KEY), so emails are only logged."}
+            In-app notices and emails, newest first. {process.env.RESEND_API_KEY ? "Emails go out through Resend." : "Emails are logged here, not sent (an email provider is a planned feature)."}
           </p>
           <ul className="flex flex-col gap-2.5">
             {outbox?.map((n) => {

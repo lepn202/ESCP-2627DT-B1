@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Tokens from design/design-system.md (draft v0.1), named to match shadcn/ui. Light only for now. */
+/* Tokens from design.md (draft v0.1), named to match shadcn/ui. Light only for now. */
 :root {
   --background: #f6f6f2;
   --card: #ffffff;

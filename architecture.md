@@ -2,13 +2,15 @@
 
 > **Scope:** this is a **basic prototype (MVP)** for a group project, not a production system.
 > What we build and why is defined in [`product.md`](product.md). This file describes **how** it is built.
-> The research behind it is in [`evidence.md`](evidence.md) (Issues 1–12).
+> The research behind it is in [`evidence.md`](evidence.md) (Issues 1–12). The design system is in [`design.md`](design.md).
+
+> **Prototype boundary: no external APIs, no real data.** The demo runs entirely on Next.js plus a **local** Supabase (Postgres, Auth, Storage and Realtime in Docker) loaded with invented seed data. The AI providers (**TypeSafe Jev**, **Claude API**) and the email provider (**Resend**) are **planned features**, not part of the demo. They are marked *Planned* below. In the demo, a built-in rule-based classifier and chatbot (`lib/ai/rules.ts`, `lib/ai/chatbot.ts`) do their job, and emails are logged to the demo panel's Outbox instead of being sent.
 
 ## 1. MVP in one paragraph
 
 The product is one web app with two faces. Tenants get a **mobile-first app** to report problems with a photo, video, voice memo or text, and to confirm simulated sensor alerts. Landlords get a **problem-first dashboard** across their portfolio. An AI classifier turns every report into a ticket and then does one of four things: sends a **quick fix** through the chatbot, **books a technician** (the landlord's own, or from a shared pool) against the tenant's availability, **logs it** for the landlord, or **dismisses** it. Emergencies go straight to the landlord, who can book without waiting for the tenant. Technicians have no app. They get an email with a private link to a single page. Sensors are **simulated** from a demo panel.
 
-**MVP focus** (from `product.md` §6): simulated sensors, the tenant self-reporting flow end to end, and the landlord dashboard. **Everything is in English:** UI, chatbot, emails, voice recognition (`en-GB`).
+**MVP focus** (from `product.md` §8): simulated sensors, the tenant self-reporting flow end to end, and the landlord dashboard. **Everything is in English:** UI, chatbot, emails, voice recognition (`en-GB`).
 
 ### What the evidence asks of the design
 
@@ -54,10 +56,10 @@ flowchart LR
 | 1a. System report | Demo panel inserts a `sensor_event` | §5.1 |
 | 1b. Tenant confirms | Push + in-app prompt: Yes / No / Add photo | §5.2 |
 | 2a. Tenant report | Add-ticket screen (photo, video, voice memo, text) | §5.3 |
-| 3. AI classifier | Jev + Claude, with safety rules | §5.4 |
-| 4a. Quick fix | Claude chatbot in Messages | §5.6 |
+| 3. AI classifier | Safety rules + keyword rules in the demo; Jev + Claude *planned* | §5.4 |
+| 4a. Quick fix | Rule-based chatbot in Messages; Claude *planned* | §5.6 |
 | 4b. Scheduling | Tenant availability matched to the technician pool by code | §5.7 |
-| 5. Contact maintenance | Booking email with a private technician link page | §5.7 |
+| 5. Contact maintenance | Booking email (logged to the Outbox in the demo) with a private technician link page | §5.7 |
 | 6. Dashboard | Portfolio → building → ticket detail | §5.8 |
 | 7. Resolution | Technician taps "done", the ticket closes and moves to the tenant's History | §5.7 |
 
@@ -76,12 +78,14 @@ One language (**TypeScript**), one app (**Next.js**) and one managed backend (**
 | Media | **Supabase Storage** (private bucket, signed URLs) | Photos, videos, video frames |
 | Live updates | **Supabase Realtime** | Ticket progress, dashboard and home-screen status bars update without refresh |
 | Scheduled jobs | **Supabase Cron** calling one API route every 15 min | Appointment reminders |
-| Classification | **TypeSafe Jev** (`@typesafe-ai/sdk`) | Typed answers + confidence for the classifier's fixed-choice fields, much cheaper than an LLM |
-| Text AI | **Claude API** (`@anthropic-ai/sdk`), model `claude-opus-5-5` | Ticket summaries, quick-fix text, chatbot, fallback classification |
+| Classification (demo) | **Built-in rules** (`lib/ai/safety.ts`, `lib/ai/rules.ts`) | Safety floor + keyword rules fill every classifier field. No API, no key, works offline |
+| Classification (*planned*) | **TypeSafe Jev** (`@typesafe-ai/sdk`) | Typed answers + confidence for the classifier's fixed-choice fields, much cheaper than an LLM. Not in the demo |
+| Text AI (*planned*) | **Claude API** (`@anthropic-ai/sdk`), model `claude-opus-5-5` | Ticket summaries, quick-fix text, chatbot, fallback classification. Not in the demo: the demo uses template text and a rule-based chatbot |
 | Voice memos | Browser **Web Speech API** (`lang = en-GB`) | Transcribed live on the phone. No speech-to-text service |
 | Video | Browser `<video>` + `<canvas>` | ~4 still frames are extracted on the phone before upload. No ffmpeg |
-| Notifications | **In-app** (Realtime), **Web Push** for tenants, **email** via Resend | Sensor confirmations, booking notices, broadcasts, technician bookings, reminders |
-| Hosting | **Vercel** + **Supabase Cloud** free tiers | Enough for the prototype |
+| Notifications | **In-app** (Realtime) in the demo; emails are logged to the `notifications` table and the demo panel's Outbox. *Planned:* **Web Push** for tenants and **email** via Resend | Sensor confirmations, booking notices, broadcasts, technician bookings, reminders |
+| Hosting | Local (`npm run dev` + `npx supabase start`) for the demo. Optional: **Vercel** + **Supabase Cloud** free tiers | Enough for the prototype |
+| Design system | **Storybook 10** (`@storybook/nextjs-vite`) | Component library rendered from the real components with mock data (`design.md`) |
 
 ## 4. System architecture
 
@@ -110,13 +114,16 @@ flowchart TB
     TECH --> API
     TEN -- "photo / video frames" --> ST
     API --> PG
-    API <--> JEV(("Jev"))
-    API <--> CLAUDE(("Claude"))
-    API -- "booking + reminder emails" --> MAIL(("Resend"))
-    API -- "Web Push" --> TEN
+    API -- "demo: rules" --> RULES["Built-in classifier<br/>+ chatbot rules"]
+    API -. "planned" .-> JEV(("Jev"))
+    API -. "planned" .-> CLAUDE(("Claude"))
+    API -. "planned: emails" .-> MAIL(("Resend"))
+    API -. "planned: Web Push" .-> TEN
     SC --> CRON --> PG
     PG --> RT --> TEN & LL
 ```
+
+Dotted lines are planned integrations that the demo doesn't use.
 
 **Principle:** the AI **classifies and drafts**, code **decides and books**, humans **confirm**.
 
@@ -134,7 +141,7 @@ There is no hardware, MQTT or stream of readings. The demo panel (`/demo`, landl
 | No hot water | Hot-water pipe below 30 °C for 2 h | water |
 | Mould risk | Humidity > 70 % for 3 days | mould |
 
-The panel lets you pick building, flat and preset, and shows the resulting tenant prompt and ticket live. That's all the demo script (`product.md` §14, steps 7–10) needs.
+The panel lets you pick building, flat and preset, and shows the resulting tenant prompt and ticket live. That's all the demo script (`product.md` §17, steps 7–10) needs.
 
 ### 5.2 Tenant confirmation ("Tenant confirms")
 
@@ -145,7 +152,7 @@ The panel lets you pick building, flat and preset, and shows the resulting tenan
 
 ### 5.3 Tenant app
 
-Mobile-first. Bottom navigation: **Home · Add ticket · History · Profile · Messages** (`product.md` §8).
+Mobile-first. Bottom navigation: **Home · Add ticket · History · Profile · Messages** (`product.md` §15).
 
 **Add ticket**: three big buttons and an optional text field. No form fields.
 
@@ -189,7 +196,9 @@ There are no direct messages outside a ticket; those happen outside the app.
 
 ### 5.4 AI classifier
 
-Implements the spec in `product.md` §11. **Jev** answers the fixed-choice fields with a confidence score. **Claude** writes the free-text fields and steps in when Jev is unsure. Code fills in what is already known.
+> **In the demo:** only the first and last steps of the routing below run. The **safety rules** and **keyword rules** (`lib/ai/rules.ts`) fill every field, and tickets are marked `by rules`. Jev and Claude are the **planned** classifier; their integration is sketched in `lib/ai/jev.ts` and `lib/ai/claude.ts` but is switched off in the demo (no keys are configured). Everything below describes the planned design.
+
+Implements the spec in `product.md` §9. **Jev** answers the fixed-choice fields with a confidence score. **Claude** writes the free-text fields and steps in when Jev is unsure. Code fills in what is already known.
 
 | Field | Values | Decided by |
 |---|---|---|
@@ -256,6 +265,8 @@ Jev: issue_type, scope, urgency, next_step, trade, related_tickets
 
 ### 5.6 Chatbot (Messages)
 
+> **In the demo:** a rule-based chatbot answers the same three kinds of question (quick fixes from the building's guides, "why is my room cold?", status), and the "it worked / didn't work" replies close or escalate a quick fix. The Claude version below is **planned**.
+
 A Claude chat in the Messages tab, at effort `medium`. It handles:
 - **Quick fixes:** step-by-step guides (bleeding a radiator, resetting a tripped switch, re-sealing a window), grounded in a small set of guides per building written by the landlord (markdown).
 - **"Why is my room cold?"** answered from the tenant's own sensor events and tickets.
@@ -303,7 +314,7 @@ Each technician has a trade, contact details and availability slots.
 
 ### 5.8 Landlord dashboard
 
-Problem-first, not tenant-first (`product.md` §9). Names and phone numbers only appear in the ticket detail.
+Problem-first, not tenant-first (`product.md` §16). Names and phone numbers only appear in the ticket detail.
 
 | Screen | Route | Content |
 |---|---|---|
@@ -317,7 +328,7 @@ Problem-first, not tenant-first (`product.md` §9). Names and phone numbers only
 
 **Due times:** each ticket gets `due_at` from its urgency on creation. Defaults follow the UK median repair targets (evidence Issue 12): **24 h for emergency and high, 28 days for medium and low**. They can be changed in Settings. The dashboard shows "due soon" and "overdue".
 
-**KPI bar** (`product.md` §13):
+**KPI bar** (`product.md` §5):
 
 | KPI | Computed from |
 |---|---|
@@ -359,7 +370,7 @@ After login, the user's role (`landlord` / `tenant`) sends them to `/dashboard` 
 
 ## 7. Data model
 
-Based on `product.md` §12, with three additions:
+Based on `product.md` §14, with three additions:
 - an `appointments` table, because a ticket can need several visits (follow-up, no access)
 - `ticket_events` for the timeline
 - `ai_calls` to log every AI call
@@ -392,7 +403,7 @@ erDiagram
 | `tech_slots` | `technician_id`, `starts_at`, `ends_at` |
 | `sensor_events` | `id`, `unit_id`, `metric`, `value`, `duration`, `occurred_at`, `confirmation` (`pending` / `yes` / `no`), `simulated = true` |
 | `reports` | `id`, `unit_id`, `tenant_id`, `source` (`tenant` / `sensor`), `sensor_event_id`, `text`, `transcript`, `media_paths`, `frame_paths`, `created_at`, `ticket_id` |
-| `tickets` | `id`, `building_id`, `unit_id` (null if building-wide), `parent_ticket_id`, classifier fields (`issue_type`, `room`, `scope`, `urgency`, `next_step`, `trade`, `quick_fix_text`, `summary`), `classified_by` (`jev` / `claude` / `landlord`), `status` (`logged` / `confirmed` / `quick_fix` / `booked` / `in_progress` / `resolved` / `dismissed`), `needs_triage`, `occurred_at`, `due_at`, `resolved_at`, `archived_at` (set when the landlord dismisses a resolved ticket) |
+| `tickets` | `id`, `building_id`, `unit_id` (null if building-wide), `parent_ticket_id`, classifier fields (`issue_type`, `room`, `scope`, `urgency`, `next_step`, `trade`, `quick_fix_text`, `summary`), `classified_by` (`rules` in the demo; `jev` / `claude` planned; `landlord`), `status` (`logged` / `confirmed` / `quick_fix` / `booked` / `in_progress` / `resolved` / `dismissed`), `needs_triage`, `occurred_at`, `due_at`, `resolved_at`, `archived_at` (set when the landlord dismisses a resolved ticket) |
 | `appointments` | `id`, `ticket_id`, `technician_id`, `starts_at`, `ends_at`, `booked_by` (`system` / `landlord`), `status` (`proposed` / `booked` / `cancelled` / `done`), `tenant_reply` (`home` / `someone_else` / `reschedule`), `outcome` (`completed` / `needs_follow_up` / `no_access`), `reminders_sent` |
 | `tenant_windows` | `ticket_id`, `tenant_id`, `starts_at`, `ends_at` (the tenant's availability for that ticket) |
 | `ticket_events` | `ticket_id`, `type`, `actor` (`ai` / `tenant` / `landlord` / `technician` / `system`), `data`, `created_at` |
@@ -439,7 +450,7 @@ sequenceDiagram
 
 ## 9. Out of scope (MVP)
 
-As in `product.md` §6:
+As in `product.md` §8:
 - Real sensor hardware and integrations (simulated events only)
 - Shared-space issues (e.g. rubbish in common areas)
 - A technician app or technician accounts (only the link page in §5.7)
@@ -454,35 +465,38 @@ As in `product.md` §6:
 ```
 /
 ├─ app/
-│  ├─ (tenant)/app/...       # Home, Add ticket, History, Messages, Profile
-│  ├─ (landlord)/dashboard/...
+│  ├─ app/...                # Tenant app: Home, Add ticket, History, Messages, Profile, ticket detail
+│  ├─ dashboard/...          # Landlord dashboard: portfolio, building, ticket, archive, technicians, settings
 │  ├─ join/[code]/           # Tenant onboarding
 │  ├─ t/[token]/             # Technician link page
-│  ├─ demo/                  # Sensor event panel
+│  ├─ demo/                  # Sensor event panel + email outbox
 │  └─ api/cron/reminders/
+├─ components/               # UI primitives and ticket components (shown in Storybook)
+├─ stories/                  # Storybook stories for the design system
+├─ .storybook/               # Storybook config
 ├─ lib/
-│  ├─ ai/                    # Jev questions, Claude prompts, Zod schemas, routing, safety rules
-│  ├─ scheduling/            # Matching, booking, reminders
-│  ├─ grouping/              # Related tickets, building merge, neighbours
-│  └─ supabase/              # Clients, generated types
+│  ├─ ai/                    # Safety + keyword rules (demo); Jev and Claude sketches (planned)
+│  ├─ actions/               # Server actions
+│  ├─ scheduling.ts, grouping.ts, sensors.ts, reminders.ts, notify.ts
+│  └─ supabase/              # Clients
 ├─ supabase/
 │  ├─ migrations/            # Schema + RLS policies
-│  └─ seed.sql               # Demo landlord, "Alexanderplatz 1", units, tenants, technicians
-├─ product.md
-├─ architecture.md
-└─ evidence.md
+│  └─ seed.sql               # Invented demo landlord, buildings, units, tenants, technicians
+├─ design/                   # Brand files and design canvas artboards
+├─ evidence.md, product.md, design.md, architecture.md
+└─ README.md
 ```
 
 ## 11. Security & privacy
 
-- API keys live only in server-side environment variables, never in the browser.
+- The demo needs no third-party API keys. When the planned AI and email providers are added, their keys live only in server-side environment variables, never in the browser.
 - **Row-Level Security:**
   - tenants see their own unit's tickets, building-wide tickets in their building, their building's broadcasts, and their own messages
   - landlords see only their own buildings and their own custom technicians, plus the shared pool (name and trade only)
 - **Technician pages** use a long random token and are served only through server code. Each page shows only that technician's jobs. Contact details are the minimum needed (flat, slot, tenant first name and phone).
 - Media sits in a private bucket and is served through short-lived signed URLs.
-- Only the minimum context goes to Jev and Claude (no names or contact details).
-- All demo data is fake. Data privacy for real in-flat sensors (GDPR/DSGVO, tenant consent) is an open question for after the MVP (`product.md` §15).
+- Once the planned AI providers are switched on, only the minimum context goes to Jev and Claude (no names or contact details).
+- All demo data is fake. Data privacy for real in-flat sensors (GDPR/DSGVO, tenant consent) is an open question for after the MVP (`product.md` §6).
 
 ## 12. Build plan
 

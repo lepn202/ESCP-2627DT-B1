@@ -4,7 +4,8 @@ import type { NextStep, Trade, IssueType, Scope, Urgency } from "@/lib/domain";
 import { logAiCall } from "./log";
 import type { ChoiceFields, ClassifierInput } from "./types";
 
-// Jev answers the classifier's fixed-choice fields with a confidence each (architecture §5.4).
+// PLANNED FEATURE, NOT PART OF THE DEMO. Jev answers the classifier's fixed-choice fields with a
+// confidence each (architecture §5.4). Inactive unless TYPESAFE_API_KEY is set, which the demo never does.
 
 export const JEV_CONFIDENCE_THRESHOLD = 0.8;
 

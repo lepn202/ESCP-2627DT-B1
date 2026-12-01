@@ -12,7 +12,8 @@ import type { ChoiceFields, Classification, ClassifierInput, TextFields } from "
  *     all confidences ≥ 0.8 → Claude writes summary, room, quick-fix text
  *     any confidence < 0.8 → Claude classifies everything
  *       still unsure / failed → "needs triage" on the dashboard
- * Missing providers fall back down the chain; with no keys at all, keyword rules keep the demo running.
+ * In the demo no provider is configured, so only the safety rules and keyword rules run.
+ * Jev and Claude are planned features (architecture §3, §5.4).
  */
 export async function classify(input: ClassifierInput, inputRef: string): Promise<Classification> {
   const safety = checkSafety(input);
